@@ -189,7 +189,7 @@ class ShopControllerTest < ActionDispatch::IntegrationTest
     assert_select ".shop__say [data-shop-target=typed]", "your RG28XX in black transparent is bought. someone will order it soon."
     assert_select ".sheet-tabs__sum", "RG28XX · in the queue"
 
-    projects(:orpheus).orders.find_by(prize: "rg28xx").ordered!(by: users(:ana))
+    projects(:orpheus).orders.find_by(prize: "rg28xx").ordered!(by: users(:ana), tracking_url: "https://anbernic.com/orders/1")
     get shop_path
     assert_select "#shop-rg28xx .shop__tile-tag", "ordered"
   end

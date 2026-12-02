@@ -13,7 +13,7 @@
   <td>
     <%= console.full %>
     <small class="admin__muted">
-      <%= link_to "from #{console.vendor.name}", console.url, target: "_blank", rel: "noopener" %><%= " · their pick" if project.prize == ask.prize %>
+      <%= link_to "from #{console.vendor.name}", console.url, target: "_blank", rel: "noopener" %><%= " · their pick" if project.prize == ask.prize %><%= " · bought, waiting on this" if ask.pending? && project.orders.waiting.exists?(prize: ask.prize) %>
     </small>
   </td>
   <td class="admin__reason">

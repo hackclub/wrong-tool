@@ -1,5 +1,5 @@
 <% content_for :title, "Admin · Wrong Tool" %>
-<% waiting = @waiting.values.sum %>
+<% waiting = admin_pages.sum { |page| @waiting.fetch(page[:label], 0) } %>
 
 <%# The admin home: what's waiting on an admin (a tile each, to the page that has it), then every admin page with
     what it's for, and how many of each there are where that's a number. %>

@@ -99,13 +99,24 @@ class User < ApplicationRecord
     Rails.env.development? || listed_admin?
   end
 
-  # Who can review ships, besides admins (who can do everything): reviewers decide them, fraud reviewers check
-  # they're real. An admin gives these on the People page.
+  # What someone can do besides what everyone can, short of being an admin (who can do everything): reviewers decide
+  # ships, fraud reviewers check they're real, and shop staff order what's claimed and decide on other sellers
+  # (/admin/orders, /admin/seller_requests). An admin gives these on the People page. They're kept in review_roles,
+  # which holds every one of them.
+  ROLES = { "reviewer" => "Reviewer", "fraud" => "Fraud", "shop" => "Shop" }.freeze
   REVIEW_ROLES = %w[reviewer fraud].freeze
+
+  scope :shop_staff, -> { where("'shop' = ANY(review_roles)") }
 
   def reviewer? = admin? || review_roles.include?("reviewer")
   def fraud_reviewer? = admin? || review_roles.include?("fraud")
   def review_staff? = reviewer? || fraud_reviewer?
+  def shop_staff? = admin? || review_roles.include?("shop")
+
+  # Who hears on Slack when someone claims a console or asks for another seller: the admins and shop staff.
+  def self.shop_slack_ids
+    (Rails.configuration.x.admin_slack_ids + shop_staff.where.not(slack_id: [ nil, "" ]).pluck(:slack_id)).uniq
+  end
 
   # Nobody reviews their own ship, unless they're an admin.
   def may_review?(ship)

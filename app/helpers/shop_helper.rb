@@ -130,7 +130,10 @@ module ShopHelper
     to_go = project_hours(project.hours_to_go)
     to_spend = project_hours(project.hours_to_spend)
     if (order = project.order_for(project.prize))
-      bought = order.ordered? ? "your #{name} is ordered." : "your #{name} is bought. someone will order it soon."
+      bought = if order.ordered? then "your #{name} is ordered."
+      elsif (ask = order.pending_seller_request) then "your #{name} is bought. it's ordered once we've checked #{ask.host}."
+      else "your #{name} is bought. someone will order it soon."
+      end
       project.hours_to_spend.positive? ? "#{bought} #{to_spend} hours left to spend." : "#{bought} :yay:"
     elsif project.claimable?
       "#{to_spend} hours to spend. that covers the #{name}, so it's yours to buy. :yay:"

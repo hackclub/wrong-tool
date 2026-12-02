@@ -15,7 +15,9 @@
           Newest first. "View as" shows you the site as they see it, until you stop from the strip at the bottom; nothing
           you do as them is marked as yours, so look, don't touch. You can't view as yourself or another admin.
           Reviewers decide ships at <%= link_to "/review", review_root_path %>; fraud reviewers check they're real.
-          Admins are both.
+          Shop staff order what's claimed and decide on other sellers, at <%= link_to "/admin/orders", admin_orders_path %>
+          and <%= link_to "/admin/seller_requests", admin_seller_requests_path %>, and hear about both on Slack. Admins
+          are all three.
         </p>
         <%= form_with url: admin_users_path, method: :get, class: "admin__search" do |form| %>
           <%= form.search_field :q, value: @query, placeholder: "Name, email, Slack or Hack Club ID", aria: { label: "Search people" },
@@ -75,7 +77,7 @@
                     <% else %>
                       <%= form_with url: admin_user_path(user), method: :patch, class: "admin__roles", data: { turbo: false } do |form| %>
                         <%= hidden_field_tag :q, @query if @query.present? %>
-                        <% { "reviewer" => "Reviewer", "fraud" => "Fraud" }.each do |role, label| %>
+                        <% User::ROLES.each do |role, label| %>
                           <label><%= check_box_tag "review_roles[]", role, user.review_roles.include?(role), id: "#{dom_id(user)}_#{role}" %> <%= label %></label>
                         <% end %>
                         <%= form.button "Save", class: "admin__button" %>

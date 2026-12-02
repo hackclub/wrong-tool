@@ -4,7 +4,9 @@
     Real names and emails are here, so nothing on this page is recorded. %>
 <div class="spreadsheet onboarding project">
   <%= render "pages/app_bar" %>
-  <%= render "onboarding/formula_bar", name_box: "A1", formula: "=ORDERS(wrong tool)  →  #{@waiting.size} to order" %>
+  <% on_seller = @waiting.count { |order| order.project.seller_requests.any? { |ask| ask.pending? && ask.prize == order.prize } } %>
+  <%= render "onboarding/formula_bar", name_box: "A1",
+        formula: "=ORDERS(wrong tool)  →  #{@waiting.size} to order#{", #{on_seller} waiting on a seller" if on_seller.positive?}" %>
 
   <main class="project__sheet">
     <div class="admin ph-no-capture">
@@ -13,7 +15,10 @@
         <h1 class="project__title">What's been claimed</h1>
         <p class="leaderboard__note">
           Each is a console someone claimed with the hours their ship got approved, exactly as they set it up. Order it
-          from the link, to the address under it (as it was when they claimed), then mark it ordered: Clippy DMs them.
+          from the link, to the address under it (as it was when they claimed), then paste the tracking link (or the
+          order's link, until there's tracking) and mark it ordered: Clippy DMs them. If they've asked for it from another
+          seller, decide that first, here or on <%= link_to "Sellers", admin_seller_requests_path %>: it decides where
+          it's ordered from.
         </p>
         <% if flash[:alert] %><p class="leaderboard__note" role="alert"><%= flash[:alert] %></p><% end %>
       </header>
@@ -34,20 +39,36 @@
                     <th scope="col">From</th>
                     <th scope="col">Hours</th>
                     <th scope="col">Claimed</th>
-                    <th scope="col"><%= orders.equal?(@waiting) ? tag.span("Order", class: "visually-hidden") : "Ordered" %></th>
+                    <th scope="col"><%= orders.equal?(@waiting) ? "Tracking or order link" : "Ordered" %></th>
                   </tr>
                 </thead>
                 <tbody>
                   <% orders.each do |order| %>
-                    <%= render "admin/orders/row", order: do %>
-                      <% if order.waiting? %>
+                    <% ask = order.waiting? && order.project.seller_requests.find { |it| it.pending? && it.prize == order.prize } %>
+                    <%= render "admin/orders/row", order:, ask: (ask || nil) do %>
+                      <% if ask %>
                         <td class="admin__actions">
-                          <%= button_to "Mark ordered", admin_order_path(order), method: :patch, class: "admin__button", form: { data: { turbo: false } } %>
+                          <%= button_to "Approve #{ask.host}", admin_seller_request_path(ask), method: :patch,
+                                params: { decision: "approved", from: "orders" }, class: "admin__button", form: { data: { turbo: false } } %>
+                          <%= button_to "Deny", admin_seller_request_path(ask), method: :patch,
+                                params: { decision: "denied", from: "orders" }, class: "admin__button", form: { data: { turbo: false } } %>
+                          <small class="admin__muted">Decide the seller, then order it.</small>
+                        </td>
+                      <% elsif order.waiting? %>
+                        <td>
+                          <%= form_with url: admin_order_path(order), method: :patch, class: "admin__approve", data: { turbo: false } do |form| %>
+                            <%= form.url_field :tracking_url, required: true, placeholder: "https://…", class: "admin__link",
+                                  aria: { label: "Tracking or order link for #{order.configuration}" }, autocomplete: "off" %>
+                            <%= form.button "Mark ordered", class: "admin__button" %>
+                          <% end %>
                         </td>
                       <% else %>
                         <td data-decision="approved">
                           <%= order.ordered_by&.first_name.presence || "someone" %>
-                          <small class="admin__muted"><%= order.ordered_at.strftime("%b %-d") %></small>
+                          <small class="admin__muted">
+                            <%= order.ordered_at.strftime("%b %-d") %>
+                            <% if order.tracking_url %>· <%= link_to order.tracking_host, order.tracking_url, target: "_blank", rel: "noopener noreferrer" %><% end %>
+                          </small>
                         </td>
                       <% end %>
                     <% end %>

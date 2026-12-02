@@ -1,7 +1,9 @@
 # Spending approved hours (Project#hours_to_spend) on a console, like money: one of each, as many as they cover,
 # exactly as set up in the shop (colour, extras: priced into hours by Console#hours_for), from where (the maker's
 # store, or a seller an admin approved for it: SellerRequest), to their address as it is then. It waits until an
-# admin orders it (Admin::OrdersController), and Clippy DMs them then (OrderNotifier).
+# admin or shop staff orders it (Admin::OrdersController), with a link to follow it by (tracking, or the order on the
+# seller's site), and Clippy DMs them then (OrderNotifier). While they've asked for another seller for it and nobody's
+# decided, it can't be ordered: that decides where from (SellerRequest#decide! moves it).
 class Order < ApplicationRecord
   STATUSES = %w[waiting ordered].freeze
 
@@ -46,14 +48,27 @@ class Order < ApplicationRecord
     error&.attribute == :prize ? "#{console&.name || "That"} #{error.message}" : error&.message
   end
 
-  # An admin's ordered it: once.
-  def ordered!(by:)
-    return false unless waiting?
-
-    update!(status: "ordered", ordered_by: by, ordered_at: Time.current)
-    OrderNotifier.ordered(self)
-    true
+  # The ask for another seller for it that nobody's decided yet, if there is one.
+  def pending_seller_request
+    project.seller_requests.pending.find_by(prize:)
   end
+
+  # Ordered, once, with the link to follow it by. Why not, if it can't be: Clippy's line for the queue.
+  def ordered!(by:, tracking_url:)
+    tracking_url = tracking_url.to_s.strip
+    return "That one's been ordered already." unless waiting?
+    if (ask = pending_seller_request)
+      return "They've asked for it from #{ask.host}. Approve or deny that first, so it's ordered from the right place."
+    end
+    return "Paste the tracking link or the order's link first." unless tracking_url.match?(SellerRequest::URL_FORMAT)
+
+    update!(status: "ordered", ordered_by: by, ordered_at: Time.current, tracking_url:)
+    OrderNotifier.ordered(self)
+    nil
+  end
+
+  # "ups.com", for the queue.
+  def tracking_host = tracking_url && URI(tracking_url).host.to_s.delete_prefix("www.")
 
   private
     # Its hours, its every option (defaults for any not made), its colour (the first if none), where it comes from

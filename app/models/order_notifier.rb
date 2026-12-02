@@ -1,7 +1,7 @@
 # Telling people on Slack about a claimed console (Order): the admins when someone claims (what, and a button to the
 # queue), and Clippy's DM to them once it's ordered, a plain line then how he feels, like ExtensionNotifier.
 module OrderNotifier
-  # To each admin. Their real name's fine here: it's a DM to an admin, not #wrong.
+  # To each admin and shop staff (User.shop_slack_ids). Their real name's fine here: it's a DM to staff, not #wrong.
   ADMIN_DM = "%{name} claimed the %{configuration} with %{hours} approved hours. Order it from %{seller}:\n%{url}"
 
   DM = "Your %{configuration} is ordered. It'll get to you from %{seller}.\n" \
@@ -11,7 +11,7 @@ module OrderNotifier
     user = order.project.user
     text = format(ADMIN_DM, name: user.name.presence || user.public_name, configuration: order.configuration,
                             hours: order.hours.to_f.round(1).to_s.delete_suffix(".0"), seller: order.seller_name, url: order.seller_url)
-    Rails.configuration.x.admin_slack_ids.each do |slack_id|
+    User.shop_slack_ids.each do |slack_id|
       SlackMessageJob.perform_later(slack_id, text, link: [ "Open the queue", "#{Rails.configuration.x.app_url}/admin/orders" ])
     end
   end

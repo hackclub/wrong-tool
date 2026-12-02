@@ -47,6 +47,25 @@
     white-space: pre-line;
   }
 
+  /* An order whose owner's asked for another seller: it waits on that, so it stands out. */
+  .admin__pending {
+    display: block;
+    margin-block-start: 4px;
+    padding: 4px 6px;
+    background: var(--yellow-50);
+    border-inline-start: 2px solid var(--yellow-600);
+    color: var(--text-primary);
+    white-space: normal;
+  }
+
+  /* Marking an order ordered: the tracking or order link, in a box by the button. */
+  .admin__link {
+    inline-size: 220px;
+    padding: 4px 6px;
+    border: 1px solid var(--border-header);
+    font: 12px var(--font-mono);
+  }
+
   /* Approving a ship: the hours it grants, in a box by the button. */
   .admin__approve {
     display: flex;

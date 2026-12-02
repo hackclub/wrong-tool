@@ -2,7 +2,7 @@
 # and a button to decide), and Clippy's DM to them once it's decided, a plain line then how he feels, like
 # ExtensionNotifier.
 module SellerRequestNotifier
-  # To each admin. Their real name's fine here: it's a DM to an admin, not #wrong.
+  # To each admin and shop staff (User.shop_slack_ids). Their real name's fine here: it's a DM to staff, not #wrong.
   ADMIN_DM = "%{name} found the %{console} at another seller, to save on customs:\n%{url}"
 
   DMS = {
@@ -15,7 +15,7 @@ module SellerRequestNotifier
   def self.requested(ask)
     user = ask.project.user
     text = format(ADMIN_DM, name: user.name.presence || user.public_name, console: ask.console.full, url: ask.url)
-    Rails.configuration.x.admin_slack_ids.each do |slack_id|
+    User.shop_slack_ids.each do |slack_id|
       SlackMessageJob.perform_later(slack_id, text, link: [ "Decide on wrong tool", "#{Rails.configuration.x.app_url}/admin/seller_requests" ])
     end
   end

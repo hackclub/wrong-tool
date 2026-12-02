@@ -83,4 +83,20 @@ class UserTest < ActiveSupport::TestCase
     assert_no_match(/Falls/, User.connection.select_value("SELECT address FROM users WHERE id = #{user.id}"), "encrypted at rest")
     assert_not user.needs_address?
   end
+
+  test "shop staff order and decide sellers, and hear about both on Slack with the admins" do
+    admins = Rails.configuration.x.admin_slack_ids
+    Rails.configuration.x.admin_slack_ids = [ "U0ORPHEUS" ]
+    ana = users(:ana)
+    assert_not ana.shop_staff?
+    assert_equal [ "U0ORPHEUS" ], User.shop_slack_ids
+
+    ana.update!(review_roles: [ "shop" ])
+    assert ana.shop_staff?
+    assert_not ana.reviewer?
+    assert_not ana.admin?
+    assert_equal %w[U0ORPHEUS U0ANA], User.shop_slack_ids
+  ensure
+    Rails.configuration.x.admin_slack_ids = admins
+  end
 end

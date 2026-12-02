@@ -61,10 +61,10 @@ module ReviewHelper
     user&.first_name.presence || user&.public_name || "someone"
   end
 
-  # The review pages a reviewer can get between: the queues they work in, and the admin home for admins.
+  # The review pages a reviewer can get between: the queues they work in, and the admin home for admins and shop staff.
   def review_pages
     [ ({ label: "Review", path: review_root_path, queue: "review" } if current_user.reviewer?),
       ({ label: "Fraud check", path: review_root_path(queue: "fraud"), queue: "fraud" } if current_user.fraud_reviewer?),
-      ({ label: "Admin", path: admin_root_path } if current_user.admin?) ].compact
+      ({ label: "Admin", path: admin_root_path } if current_user.shop_staff?) ].compact
   end
 end
